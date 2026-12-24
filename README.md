@@ -1,24 +1,17 @@
 # World Models from Scratch
 
-A static, browser based companion for the supplied four volume course. It uses the records in `course.json` and the grading and gate definitions in `core.mjs`.
+[Open the interactive textbook](https://savitra-roy.github.io/world-models-from-scratch/)
 
-## Run and verify
+## Run locally
 
-Use Node.js 20 or newer. From this directory run `node verify.mjs`, `node tests.mjs`, then `node build.mjs`. Serve the directory with `node -e "require('http').createServer((q,s)=>{const fs=require('fs'),p=require('path');let f=p.join(process.cwd(),decodeURIComponent(q.url.split('?')[0]));if(fs.existsSync(f)&&fs.statSync(f).isDirectory())f=p.join(f,'index.html');fs.readFile(f,(e,d)=>{s.statusCode=e?404:200;s.end(e?'Not found':d)})}).listen(4173)"` and open `http://localhost:4173/`.
+Use Node.js 22 or newer. Run `node verify.mjs`, `node tests.mjs`, `node build.mjs`, then `node serve.mjs dist`. Open http://127.0.0.1:4173/. For the browser suite install playwright-core and its Chromium headless shell and run `node browser-tests.cjs` with the server stopped.
 
-## Data and learning state
+## Study data
 
-The source schema contains four books, chapters, practice items, quizzes, exams, curriculum pages, reference systems and cumulative items. `verify.mjs` validates the supplied bundle. All learner data stays in this browser's local storage. Use Settings to export or restore a versioned JSON backup. The self-assessed written answers and all local gates are for self-study; the answer keys and browser state are inspectable. No server runs learner code.
+The supplied World Models Codex Kit provides Mathematical Foundations, Engineering and Systems, Predictive Learning, and Reinforcement Learning and Control. The books in course.json contain chapters, exercises and exams. The curriculum, reference systems and cumulative questions are shared. See chapter extras for source pages and paper links.
 
-## GitHub Pages
+Progress, notes, practice and attempts are local to this browser and origin. Use Settings to export or restore a JSON backup. Short terms and scalar answers use automated checks. Scalar tolerance is 0.000001 times the larger of 1 and the absolute expected value. Self-mark written reasoning against the supplied key. All keys and locks are inspectable. Output prediction compares stored stdout. Run notebooks separately in Python.
 
-The workflow builds an explicit `dist/` allowlist and deploys that artifact with the official Pages actions. Set the repository's Pages source to GitHub Actions. The workflow is configured for the `main` branch. No private PDFs or personal browser state enter the build.
+## Publishing
 
-## Source notes
-
-Chapter text, examples, assessment questions, solutions, notebooks, original-paper references and source credits are carried through from the supplied World Models Codex Kit. Original figure links and page references are displayed where supplied in chapter extras. The optional PDF reader is not included.
-## Local preview
-
-Run `node verify.mjs`, `node tests.mjs`, `node build.mjs`, and `node serve.mjs dist`. Open http://127.0.0.1:4173/world-models-from-scratch/. The server also serves the same build at the root.
-
-The scalar checker requires a finite number with the expected unit. Its tolerance is 0.000001 times the larger of 1 and the magnitude of the expected value. Written explanations use the supplied reference for self-marking. Blank submissions score zero.
+GitHub Pages serves the root of gh-pages. Rebuild with `node build.mjs` and publish the contents of dist to that branch after each change to main.
