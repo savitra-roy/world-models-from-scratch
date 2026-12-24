@@ -1,4 +1,4 @@
-import {writeFileSync} from 'node:fs'
+import {writeFileSync,existsSync} from 'node:fs'
 import {createRequire} from 'node:module'
 const course=createRequire(import.meta.url)('../course.json')
 const units=[
@@ -23,4 +23,5 @@ for(const [k,b] of course.books.entries()){
  }}
 writeFileSync('AUDIT.md',audit)
 writeFileSync('CURRICULUM.md',toc)
-writeFileSync('CONTENT_STATUS.md',status)
+if(!existsSync('CONTENT_STATUS.md'))writeFileSync('CONTENT_STATUS.md',status)
+

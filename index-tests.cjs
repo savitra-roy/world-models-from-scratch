@@ -22,7 +22,7 @@ await page.setViewportSize({width:375,height:800})
 for(const href of links){
  await page.goto(href)
  const id=href.split('/').pop()
- await page.waitForSelector('#sec-'+id+'-reading')
+ if(['math-02','eng-05','pred-10','ctrl-06'].includes(id)) await page.waitForSelector('#sec-'+id+'-grad-summary'); else await page.waitForSelector('#sec-'+id+'-reading')
  assert(await page.locator('article .formula .katex').count(),id)
  assert.equal(await page.locator('.katex-error').count(),0,id)
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),id)
@@ -31,3 +31,4 @@ console.log('64 unique chapters, 64 readings, 64 KaTeX equations, mobile layout 
 assert.equal(errors.length,0)
 }finally{await browser.close();server?.kill()}
 })()
+

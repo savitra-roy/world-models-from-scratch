@@ -66,3 +66,8 @@ Legacy chapters remain available. Drafted indicates an incomplete teaching unit.
 - ctrl-14 — Not started · Options, skills and intrinsic motivation
 - ctrl-15 — Not started · Active perception and autonomous agents
 - ctrl-16 — Not started · Closed-loop learned dynamics capstone
+## Graduate edition checkpoint
+
+Four incomplete pilots have five worked examples and five in-chapter solution disclosures each. Four NumPy solution scripts were executed, including scalar reverse-mode and dense gradient checks. Student notebooks are exercises requiring implementation. They have not been certified as solved. The original practice and assessment banks remain in use. The other 60 entries describe the graduate rewrite status, not availability of the earlier edition.
+
+See REVIEW.md for evidence and the next actions. CURRICULUM.md is the proposed study order, not a change to routes. Use Python 3 with NumPy for scripts/labs.py, Node 22+ for node build.mjs, node verify.mjs and node tests.mjs. With playwright-core and Chromium available run node graduate-tests.cjs, node index-tests.cjs and node browser-tests.cjs sequentially. Run node serve.mjs dist to read drafts at http://127.0.0.1:4173/#chapter/math-02, #chapter/eng-05, #chapter/pred-10 and #chapter/ctrl-06. The public Pages branch remains the open textbook edition.
