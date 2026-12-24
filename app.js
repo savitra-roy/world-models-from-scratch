@@ -1,5 +1,84 @@
 import {gates,grade,compareOutput} from './core.mjs';import {passed as hasPassed,unlocked as isUnlocked,validateBackup,objectiveAnswer,correctObjective} from './state.mjs';
 const course=await (await fetch(new URL('./course.json',import.meta.url))).json(), bookMap=Object.fromEntries(course.books.map(b=>[b.id,b])), allGates=gates(course), app=document.querySelector('#app');
+const equations={
+  "math-01": " f(s)=f(t) \\implies s=t",
+  "math-02": "s=\\alpha u+\\beta v",
+  "math-03": "A^\\top(Aw-y)=0",
+  "math-04": "A=U\\Sigma V^\\top",
+  "math-05": "f(x+h)\\approx f(x)+f^{\\prime}(x)h",
+  "math-06": "\\nabla_x L=W^\\top g\\qquad \\nabla_W L=gx^\\top",
+  "math-07": "P(A\\mid B)=\\frac{P(A\\cap B)}{P(B)}",
+  "math-08": "\\mathrm{SE}=\\frac{s}{\\sqrt n}",
+  "math-09": "w_+=(1-\\eta c)w",
+  "math-10": "I(X,Y)=H(X)-H(X\\mid Y)",
+  "math-11": "x_+=x+hf(x)",
+  "math-12": "K=\\frac{P}{P+R}\\qquad m_+=m+K(y-m)",
+  "math-13": "\\lVert Ed\\rVert^2=d^\\top E^\\top Ed",
+  "math-14": "Y_1=x+v+a\\qquad Y_2=x+2a",
+  "math-15": "\\log p(x)=\\mathrm{ELBO}+D_{\\mathrm{KL}}(q(z)\\Vert p(z\\mid x))",
+  "math-16": "e_+\\le Le+\\varepsilon",
+  "eng-01": "\\operatorname{step}(x,v,a)\\mapsto(x+v+a,v+a)",
+  "eng-02": "\\text{leaves}=b^H\\qquad\\text{independent steps}=H b^H",
+  "eng-03": "(B,T,D)\\to(B\\times T,D)",
+  "eng-04": "\\text{storage in bytes}=\\text{element count}\\times\\text{bytes per element}",
+  "eng-05": "u=x^2\\quad L=u+3x\\quad\\frac{dL}{dx}=2x+3",
+  "eng-06": "Y=XW+b",
+  "eng-07": "\\text{effective batch}=\\text{microbatch}\\times\\text{accumulation steps}",
+  "eng-08": "\\text{score dimensions}=(B,H,T,T)\\qquad\\text{head width}=\\frac{D}{H}",
+  "eng-09": "\\texttt{inputs = tokens[:-1]}\\qquad\\texttt{targets = tokens[1:]}",
+  "eng-10": "i=\\text{block index}\\times\\text{block size}+\\text{local thread index}",
+  "eng-11": "S_{\\mathrm{new}}=S_{\\mathrm{old}}\\exp(m_{\\mathrm{old}}-m_{\\mathrm{new}})+S_{\\mathrm{tile}}",
+  "eng-12": "g=\\frac{n_1g_1+n_2g_2}{n_1+n_2}",
+  "eng-13": "\\text{transition}=(\\text{observation},\\text{action},\\text{reward},\\text{next observation},\\text{end flags})",
+  "eng-14": "\\text{steady-state time per batch}\\approx\\max(\\text{load time},\\text{compute time})",
+  "eng-15": "z_+=F(z,a)\\qquad h=\\text{number of imagined transitions}",
+  "eng-16": "\\text{paired gain}=\\text{baseline cost}-\\text{candidate cost}",
+  "pred-01": "z=E(o)\\qquad\\hat y=h(z)",
+  "pred-02": "h=\\max(0,wx+b)\\qquad y=ch+d",
+  "pred-03": "L=(wx-y)^2\\qquad\\frac{dL}{dw}=2(wx-y)x",
+  "pred-04": "r_i=x_{i+1}-x_i",
+  "pred-05": "A=\\operatorname{softmax}\\!\\left(\\frac{QK^\\top}{\\sqrt d}\\right)\\qquad O=AV",
+  "pred-06": "p(a,b,c)=p(a)\\,p(b\\mid a)\\,p(c\\mid a,b)",
+  "pred-07": "\\mathcal L=-\\ln p(\\text{positive}\\mid\\text{query})",
+  "pred-08": "C=\\frac{B^\\top B}{n}",
+  "pred-09": "p(y\\mid x)=\\frac{\\exp(-E(x,y))}{Z(x)}",
+  "pred-10": "p=G(E(c),m)\\qquad t=T(o)\\big|_m",
+  "pred-11": "\\hat z_+=F(z,a)",
+  "pred-12": "X=S_1+S_2+S_3",
+  "pred-13": "R=Z-CC^+Z",
+  "pred-14": "d=x_2-x_1\\qquad\\text{energy}=d^2",
+  "pred-15": "h_+=\\rho h+u",
+  "pred-16": "\\text{regret}=\\text{actual cost of chosen action}-\\text{minimum actual cost}",
+  "ctrl-01": "s_+=f(s,a)\\qquad o=h(s)",
+  "ctrl-02": "v_+=v+ah\\qquad x_+=x+vh+\\frac{ah^2}{2}",
+  "ctrl-03": "s_+=As+Bu\\qquad y=Cs",
+  "ctrl-04": "\\text{reachability columns}=[AB,B]\\qquad\\text{measurement rows}=\\begin{bmatrix}C\\\\CA\\end{bmatrix}",
+  "ctrl-05": "b_+(s)=\\frac{\\text{likelihood}(s)\\,\\text{predicted belief}(s)}{\\text{evidence}}",
+  "ctrl-06": "Q(s,a)=r(s,a)+\\gamma\\sum_t p(t\\mid s,a)V(t)",
+  "ctrl-07": "Q_+=Q+\\alpha(r+\\gamma\\max Q_{\\mathrm{next}}-Q)",
+  "ctrl-08": "J(u)=(x+u)^2+\\lambda u^2",
+  "ctrl-09": "\\text{predicted next state}=F(\\text{current state},\\text{action})",
+  "ctrl-10": "h_+=f(h,z,a)\\qquad z_+\\sim p(z_+\\mid h_+)",
+  "ctrl-11": "G=r_0+\\gamma r_1+\\gamma^2 V_2",
+  "ctrl-12": "\\text{plan score}=\\text{discounted predicted rewards}+\\text{discounted terminal value}",
+  "ctrl-13": "J(a)=\\lVert F(E(o),a)-E(g)\\rVert^2",
+  "ctrl-14": "G=r_0+\\gamma r_1+\\cdots+\\gamma^k V",
+  "ctrl-15": "\\text{value of information}=\\text{best blind cost}-\\text{expected cost after evidence}",
+  "ctrl-16": "\\text{success fraction}=\\frac{\\text{successful trials}}{\\text{evaluated trials}}"
+}
+const titles={
+ 'math-01':'Logic, Functions, and Methods of Proof','math-08':'Statistical Estimation and Generalisation','math-16':'Error Propagation in Multistep Prediction',
+ 'eng-01':'Scientific Computing with Python','eng-04':'Computer Architecture, Memory, and Processes','eng-05':'Principles of Automatic Differentiation','eng-06':'Neural Network Framework Design','eng-08':'Transformer Implementation',
+ 'pred-01':'Representation Learning and Predictive Sufficiency','pred-16':'Experimental Design for World Models',
+ 'ctrl-02':'Discrete-Time Mechanics','ctrl-05':'Markov Decision Processes and Partial Observability','ctrl-11':'Policy Learning in Imagined Trajectories','ctrl-12':'Comparative Analysis of World Models','ctrl-14':'Temporal Abstraction and Hierarchical Control','ctrl-16':'Agent Design and Experimental Evaluation'
+}
+for(const book of course.books)for(const ch of book.chapters){
+ const old=ch.title
+ ch.title=titles[ch.id]||old.replace(/\b[a-z]+\b/g,(word,i)=>i&&['and','for','in','of','the','a','to','from','with'].includes(word)?word:word[0].toUpperCase()+word.slice(1))
+ course.curriculum=course.curriculum.map(page=>page.replaceAll(old,ch.title))
+ for(const gate of allGates.filter(g=>g.book===book.id))for(const item of gate.items)item.group=item.group.replace(old,ch.title)
+}
+
 const blank=()=>({version:1,progress:{},practice:{},attempts:{},drafts:{},notes:[],settings:{theme:'light',size:'normal',focus:false}});let state=load();let route=()=>location.hash.slice(1).split('/').filter(Boolean);let selected=null;
 function load(){try{const x=JSON.parse(localStorage.getItem('wmfs-state')||'null');return x&&x.version===1?{...blank(),...x}:blank()}catch{return blank()}}
 function save(){try{localStorage.setItem('wmfs-state',JSON.stringify(state));document.querySelector('#save-state').textContent='Saved in this browser'}catch(e){document.querySelector('#save-state').textContent='Save failed: '+e.message}}
@@ -7,23 +86,62 @@ function esc(s){return String(s??'')}function el(tag,text='',cls=''){const x=doc
 function button(label,fn){let b=el('button',label);b.type='button';b.onclick=fn;return b}
 function gate(id){return state.attempts[id]?.findLast?.(a=>a.passed)??(state.attempts[id]||[]).at(-1)}function passed(id){return hasPassed(state.attempts,id)}function unlocked(g){return isUnlocked(g,state.attempts)}function blockFor(g){return allGates.find(x=>g.requires.includes(x.id)&&!passed(x.id))}
 function status(id){if(passed(id))return 'PASS';let a=gate(id);if(a)return 'FAIL';return state.drafts[id]?.submitted?'REVIEW':state.drafts[id]?'IN PROGRESS':'NEW'}
-function chapterUnlocked(c){let g=allGates.find(x=>x.id===c.id+'-quiz');return !g||unlocked(g)||Boolean(state.progress[c.id])}
+function chapterUnlocked(){return true}
 function setRoute(parts){location.hash=parts.join('/')}
-function render(){document.body.classList.toggle('dark',state.settings.theme==='dark');document.body.classList.toggle('smalltype',state.settings.size==='small');document.body.classList.toggle('focus',state.settings.focus);const r=route();if(!r.length||r[0]==='home')home();else if(r[0]==='curriculum')curriculum();else if(r[0]==='chapter')chapter(r[1]);else if(r[0]==='practice')practice(r[1]);else if(r[0]==='assessment')assessment(r[1]);else if(r[0]==='notes')notes();else if(r[0]==='search')search();else if(r[0]==='settings')settings();else if(r[0]==='book')bookPage(r[1]);else if(r[0]==='notebooks')notebooks();else empty('That page is not in the library.');}
-function home(){app.replaceChildren();app.append(el('div','A guided technical library','eyebrow'),el('h1','World Models from Scratch'));app.append(el('p','Four connected volumes, arranged by chapter. Read a section, work through practice, then use the assessments to track what you can explain.','muted'));let current=state.settings.lastChapter;let cont=el('section','','panel');cont.append(el('strong','Continue studying'));cont.append(current?link('Resume '+(findChapter(current)?.title||current),pathChapter(findChapter(current))):link('Begin with the curriculum','curriculum'));app.append(cont);let grid=el('div','','grid');course.books.forEach((b,i)=>{let n=b.chapters.filter(c=>passed(c.id+'-quiz')).length,card=el('section','','book');card.style.setProperty('--spine',['#5c9690','#c18d62','#7187a3','#9b8b70'][i]);card.append(el('div',b.id.toUpperCase(),'eyebrow'),el('h2',b.title),el('span',`${n} of 16 chapter quizzes passed`));card.append(link('Open volume →','book/'+b.id));grid.append(card)});app.append(grid);let next=allGates.find(g=>!passed(g.id)&&unlocked(g));let panel=el('section','','panel');panel.append(el('strong','Next assessment'));panel.append(next?link(`${next.type} · ${next.book||'all subjects'} · ${status(next.id)}`,`assessment/${next.id}`):el('span','All available gates passed'));app.append(panel);for(let sem=1;sem<=4;sem++){const gs=allGates.filter(g=>g.semester===sem);app.append(el('p','Semester '+sem+' · '+gs.filter(g=>passed(g.id)).length+' of '+gs.length+' assessments passed'))}let nav=el('div','','actions');nav.append(link('Project notebooks','notebooks'));nav.append(link('Curriculum','curriculum'),link('Search','search'),link('Notes','notes'),link('Settings','settings'));nav.append(link('Project notebooks','notebooks'));app.append(nav);for(let sem=1;sem<=4;sem++){const gs=allGates.filter(g=>g.semester===sem);app.append(el('p','Semester '+sem+' · '+gs.filter(g=>passed(g.id)).length+' of '+gs.length+' assessments passed'))}if(state.settings.bookmark){const m=state.settings.bookmark,a=link('Open bookmark','chapter/'+m.chapter);a.onclick=()=>state.settings.jumpTo=m.section;app.append(a)}}
+function render(){window.scrollTo(0,0);document.body.classList.toggle('dark',state.settings.theme==='dark');document.body.classList.toggle('smalltype',state.settings.size==='small');document.body.classList.toggle('focus',state.settings.focus);const r=route();if(!r.length||r[0]==='home')home();else if(r[0]==='curriculum')curriculum();else if(r[0]==='chapter')chapter(r[1]);else if(r[0]==='practice')practice(r[1]);else if(r[0]==='assessment')assessment(r[1]);else if(r[0]==='notes')notes();else if(r[0]==='search')search();else if(r[0]==='settings')settings();else if(r[0]==='book')bookPage(r[1]);else if(r[0]==='notebooks')notebooks();else empty('That page is not in the library.');typeset();}
+function home(){
+ app.replaceChildren(el('h1','World Models from Scratch'))
+ const tools=el('div','','actions')
+ const last=findChapter(state.settings.lastChapter)
+ if(last)tools.append(link('Continue reading · '+last.title,pathChapter(last)))
+ tools.append(link('Study Guide','curriculum'),link('Programming Projects','notebooks'),link('Cumulative Examination','assessment/cumulative'))
+ const m=state.settings.bookmark
+ if(m){const a=link('Bookmark','chapter/'+m.chapter);a.onclick=()=>state.settings.jumpTo=m.section;tools.append(a)}
+ app.append(tools,el('h2','Table of Contents'))
+ const index=el('div','','index')
+ course.books.forEach((book,k)=>{
+ const volume=el('section','','volume')
+ const heading=el('h2');heading.append(link(['I','II','III','IV'][k]+'. '+book.title,'book/'+book.id));volume.append(heading)
+ for(const ch of book.chapters){
+ const a=link('','chapter/'+ch.id,'entry')
+ a.append(el('span',String(ch.number).padStart(2,'0')),el('span',ch.title))
+ volume.append(a)
+ }
+ const exams=el('details');exams.append(el('summary','Assessments · '+book.chapters.filter(c=>passed(c.id+'-quiz')).length+' of 16 quizzes passed'))
+ for(const gate of allGates.filter(g=>g.book===book.id)){
+ exams.append(link((gate.chapter?'Chapter '+findChapter(gate.chapter).number:'Semester '+gate.semester)+' '+gate.type+' · '+status(gate.id),'assessment/'+gate.id),el('br'))
+ }
+ volume.append(exams);index.append(volume)
+ })
+ app.append(index)
+}
+
 function findChapter(id){for(let b of course.books){let c=b.chapters.find(x=>x.id===id);if(c)return c}return null}
-function bookPage(id){const b=bookMap[id];if(!b)return empty('Volume not found.');app.replaceChildren(el('div',b.id.toUpperCase(),'eyebrow'),el('h1',b.title));chapterNav(b);}
+function bookPage(id){const b=bookMap[id];if(!b)return empty('Volume not found.');app.replaceChildren(el('div',b.id.toUpperCase(),'eyebrow'),el('h1',b.title));for(const c of b.chapters)app.append(link(c.number+'. '+c.title,pathChapter(c),'entry'));}
 function chapterNav(b){let lay=el('div','','layout'),side=el('aside','','sidebar'),main=el('main');for(let sem=1;sem<=4;sem++){let d=el('details');d.open=true;d.append(el('summary',`Semester ${sem}`));b.chapters.filter(c=>c.semester===sem).forEach(c=>{let a=link(`${String(c.number).padStart(2,'0')} · ${c.title}`,pathChapter(c));if(!chapterUnlocked(c)){a.classList.add('locked');a.textContent+=' · locked'}d.append(a)});side.append(d)}lay.append(side,main);app.append(lay)}
 function addText(parent,text,cls=''){let p=el('p',text,cls);parent.append(p);return p}
 function chapter(id){const c=findChapter(id);if(!c)return empty('Chapter not found. Return to the library to continue.');let b=course.books.find(x=>x.chapters.includes(c));let g=allGates.find(x=>x.id===id+'-quiz');if(!chapterUnlocked(c)){const req=blockFor(g);app.replaceChildren(el('div','Prerequisite','eyebrow'),el('h1','This chapter is locked'));app.append(el('p',`Pass ${req?.type||'the preceding assessment'} to unlock it.`));if(req)app.append(link('Open blocking assessment',`assessment/${req.id}`));app.append(link('Return to volume','book/'+b.id));return}
-state.progress[c.id]=true;state.settings.lastChapter=c.id;save();app.replaceChildren();let lay=el('div','','layout'),side=el('aside','','sidebar'),main=el('main','','reader');side.append(el('strong',b.title));for(let sem=1;sem<=4;sem++){let d=el('details');d.open=c.semester===sem;d.append(el('summary',`Semester ${sem}`));b.chapters.filter(x=>x.semester===sem).forEach(x=>d.append(link(`${String(x.number).padStart(2,'0')} · ${x.title}`,pathChapter(x))));side.append(d)}let crumb=el('div','','eyebrow');crumb.append(link(b.title,'book/'+b.id),document.createTextNode(' / Semester '+c.semester));main.append(crumb,el('h1',c.title));let article=el('article');section(article,'Reading',c.intro,`sec-${c.id}-intro`);if(c.equation)section(article,'Equation',c.equation,`sec-${c.id}-equation`);if(c.worked)section(article,'Worked example',c.worked,`sec-${c.id}-worked`);if(c.terms?.length){let s=el('section','','section');s.id=`sec-${c.id}-terms`;s.append(el('h2','Key terms'));for(const [term,def] of c.terms){let p=el('p');p.append(el('strong',term+' — '),document.createTextNode(def));s.append(p)}article.append(s)}if(c.secondExample){section(article,'Try the second example',c.secondExample.question,`sec-${c.id}-second`);section(article,'Example answer',c.secondExample.answer,`sec-${c.id}-answer`)}if(c.case){let text=[c.case.description,c.case.reference,c.case.proxy,c.case.objective,c.case.notes,c.case.workedText].filter(Boolean).join('\n\n');section(article,c.case.title||'Case study',text,`sec-${c.id}-case`)}if(c.extras?.length){let s=el('section','','section');s.id=`sec-${c.id}-extras`;s.append(el('h2','Further reading'));for(const x of c.extras){s.append(el('h3',`Page ${x.page||''}`));const page=el('div');page.id=s.id+'-'+x.page;blocks(page,x.blocks);s.append(page);for(const block of x.blocks)for(const match of String(block).matchAll(/https?:\/\/[^\s<>]+/g)){const a=el('a','Original paper');a.href=match[0];a.rel='noopener noreferrer';s.append(a)}}article.append(s)}if(c.program){let s=el('section','','section');s.id=`sec-${c.id}-program`;s.append(el('h2',c.program.title||'Program'),el('pre',c.program.code,'code'),el('p',c.program.explanation||''));let label=el('label','Predict output (the browser does not run this code)');let ta=el('textarea');ta.placeholder='Enter the printed output';ta.value=state.practice[c.id+'-output']||'';ta.addEventListener('input',()=>{state.practice[c.id+'-output']=ta.value;save()});let check=el('button','Compare output');check.onclick=()=>{const expected=String(c.program.output).replace(/\r\n?/g,'\n').trimEnd().split('\n'),entered=String(ta.value).replace(/\r\n?/g,'\n').trimEnd().split('\n');let line=0;while(line<expected.length&&line<entered.length&&expected[line]===entered[line])line++;const ok=compareOutput(ta.value,c.program.output);out.textContent=ok?'Matches the stored reference output.':'First difference at line '+(line+1)+(line>=expected.length?' (extra entered line)':line>=entered.length?' (missing entered line)':'');out.className=ok?'pass':'fail';diff.replaceChildren();const cols=el('div','','cols');const left=el('section');left.append(el('strong','Expected'));left.append(el('pre',expected.join('\n'),'code'));const right=el('section');right.append(el('strong','Entered'));right.append(el('pre',entered.join('\n'),'code'));cols.append(left,right);diff.append(cols)};let out=el('p'),diff=el('div');s.append(label,ta,check,out,diff,el('strong','Stored reference output'),el('pre',c.program.output,'code'));let nb=el('a','Download notebook');nb.href=new URL('./'+c.notebook,import.meta.url);nb.download='';s.append(nb);if(location.hostname.endsWith('.github.io')){const owner=location.hostname.split('.')[0],repo=location.pathname.split('/').filter(Boolean)[0]||'world-models-from-scratch',online=el('a','View solution on GitHub');online.href=`https://github.com/${owner}/${repo}/blob/main/${c.notebook}`;online.target='_blank';online.rel='noopener noreferrer';s.append(document.createTextNode(' · '),online)}article.append(s)}main.append(article);const toc=el('details');toc.append(el('summary','In this chapter'));for(const sec of article.querySelectorAll('.section')){const a=el('a',sec.querySelector('h2')?.textContent||'Section');a.href='#chapter/'+c.id;a.onclick=e=>{e.preventDefault();sec.scrollIntoView()};a.style.display='block';toc.append(a)}main.insertBefore(toc,article);let nav=el('div','','actions');let idx=b.chapters.indexOf(c);if(idx>0)nav.append(link('← Previous',pathChapter(b.chapters[idx-1])));nav.append(link('Practice',`practice/${c.id}`),link(`Quiz · ${status(g.id)}`,`assessment/${g.id}`));if(idx<b.chapters.length-1)nav.append(link('Next →',pathChapter(b.chapters[idx+1])));nav.append(button('Add note',()=>notePrompt(c.id,'',`sec-${c.id}-intro`)),button('Bookmark location',()=>{const sec=[...article.querySelectorAll('.section')].filter(x=>x.getBoundingClientRect().top<180).at(-1);state.settings.bookmark={chapter:c.id,section:sec?.id||`sec-${c.id}-intro`};save()}));main.append(nav);lay.append(side,main);app.append(lay);if(state.settings.jumpTo){document.getElementById(state.settings.jumpTo)?.scrollIntoView();delete state.settings.jumpTo}else restoreScroll(c.id);}
+state.progress[c.id]=true;state.settings.lastChapter=c.id;save();app.replaceChildren();let lay=el('div','','layout'),side=el('aside','','sidebar'),main=el('main','','reader');side.append(link("← Table of Contents","home"),el("strong",b.title));for(let sem=1;sem<=4;sem++){let d=el('details');d.open=true;d.append(el('summary',`Semester ${sem}`));b.chapters.filter(x=>x.semester===sem).forEach(x=>d.append(link(`${String(x.number).padStart(2,'0')} · ${x.title}`,pathChapter(x))));side.append(d)}let crumb=el('div','','eyebrow');crumb.append(link(b.title,'book/'+b.id),document.createTextNode(' / Semester '+c.semester));main.append(crumb,el('h1',c.number+'. '+c.title));let article=el('article');section(article,'Introduction',c.intro,`sec-${c.id}-intro`);if(c.equation)section(article,'Equation',c.equation,`sec-${c.id}-equation`);if(c.worked)section(article,'Worked example',c.worked,`sec-${c.id}-worked`);if(c.terms?.length){let s=el('section','','section');s.id=`sec-${c.id}-terms`;s.append(el('h2','Key terms'));for(const [term,def] of c.terms){let p=el('p');p.append(el('strong',term+' — '),document.createTextNode(def));s.append(p)}article.append(s)}if(c.secondExample){section(article,'Supplementary Example',c.secondExample.question,`sec-${c.id}-second`);section(article,'Solution',c.secondExample.answer,`sec-${c.id}-answer`)}const reading=section(article,'Recommended Reading',b.title+' · Chapter '+c.number+', p. '+c.page+(c.reading==='-'?'':'\nSupplementary reader · pp. '+c.reading.replaceAll('-', '–').replaceAll(',', ', ')),'sec-'+c.id+'-reading')
+if(c.reading==='-'){
+ const source=el('a','Supplementary text · MIT Mathematics for Computer Science, Part I, Proofs')
+ source.href='https://courses.csail.mit.edu/6.042/spring18/mcs.pdf'
+ reading.append(source)
+}
+if(c.case){
+ const model=c.case
+ const comparison=model.workedText.replace(/^[\s\S]*?(?=WORKED COMPARISON)/,'')
+ const text=[model.description,'Y = '+model.reference,'P = '+model.proxy,'Objective · '+model.objective,comparison].join('\n\n')
+ section(article,model.title,text,'sec-'+c.id+'-case')
+}
+
+if(c.extras?.length){let s=el('section','','section');s.id=`sec-${c.id}-extras`;s.append(el('h2','Applications and Figures'));for(const x of c.extras){s.append(el('h3',`Page ${x.page||''}`));const page=el('div');page.id=s.id+'-'+x.page;blocks(page,x.blocks.filter(t=>!t.startsWith("http")));s.append(page);for(const block of x.blocks)for(const match of String(block).matchAll(/https?:\/\/[^\s<>]+/g)){const a=el('a','Original paper');a.href=match[0];a.rel='noopener noreferrer';s.append(a)}}article.append(s)}if(c.program){let s=el('section','','section');s.id=`sec-${c.id}-program`;s.append(el('h2',c.program.title||'Program'),el('pre',c.program.code,'code'),el('p',c.program.explanation||''));let label=el('label','Predict output (the browser does not run this code)');let ta=el('textarea');ta.placeholder='Enter the printed output';ta.value=state.practice[c.id+'-output']||'';ta.addEventListener('input',()=>{state.practice[c.id+'-output']=ta.value;save()});let check=el('button','Compare output');check.onclick=()=>{const expected=String(c.program.output).replace(/\r\n?/g,'\n').trimEnd().split('\n'),entered=String(ta.value).replace(/\r\n?/g,'\n').trimEnd().split('\n');let line=0;while(line<expected.length&&line<entered.length&&expected[line]===entered[line])line++;const ok=compareOutput(ta.value,c.program.output);out.textContent=ok?'Matches the stored reference output.':'First difference at line '+(line+1)+(line>=expected.length?' (extra entered line)':line>=entered.length?' (missing entered line)':'');out.className=ok?'pass':'fail';diff.replaceChildren();const cols=el('div','','cols');const left=el('section');left.append(el('strong','Expected'));left.append(el('pre',expected.join('\n'),'code'));const right=el('section');right.append(el('strong','Entered'));right.append(el('pre',entered.join('\n'),'code'));cols.append(left,right);diff.append(cols)};let out=el('p'),diff=el('div');s.append(label,ta,check,out,diff,el('strong','Stored reference output'),el('pre',c.program.output,'code'));let nb=el('a','Download notebook');nb.href=new URL('./'+c.notebook,import.meta.url);nb.download='';s.append(nb);if(location.hostname.endsWith('.github.io')){const owner=location.hostname.split('.')[0],repo=location.pathname.split('/').filter(Boolean)[0]||'world-models-from-scratch',online=el('a','View solution on GitHub');online.href=`https://github.com/${owner}/${repo}/blob/main/${c.notebook}`;online.target='_blank';online.rel='noopener noreferrer';s.append(document.createTextNode(' · '),online)}article.append(s)}main.append(article);const toc=el('details');toc.append(el('summary','In this chapter'));for(const sec of article.querySelectorAll('.section')){const a=el('a',sec.querySelector('h2')?.textContent||'Section');a.href='#chapter/'+c.id;a.onclick=e=>{e.preventDefault();sec.scrollIntoView()};a.style.display='block';toc.append(a)}main.insertBefore(toc,article);let nav=el('div','','actions');let idx=b.chapters.indexOf(c);if(idx>0)nav.append(link('← Previous',pathChapter(b.chapters[idx-1])));nav.append(link('Practice',`practice/${c.id}`),link(`Quiz · ${status(g.id)}`,`assessment/${g.id}`));if(idx<b.chapters.length-1)nav.append(link('Next →',pathChapter(b.chapters[idx+1])));nav.append(button('Add note',()=>notePrompt(c.id,'',`sec-${c.id}-intro`)),button('Bookmark location',()=>{const sec=[...article.querySelectorAll('.section')].filter(x=>x.getBoundingClientRect().top<180).at(-1);state.settings.bookmark={chapter:c.id,section:sec?.id||`sec-${c.id}-intro`};save()}));main.append(nav);lay.append(side,main);app.append(lay);if(state.settings.jumpTo){document.getElementById(state.settings.jumpTo)?.scrollIntoView();delete state.settings.jumpTo}else restoreScroll(c.id);}
 function section(parent,title,content,id){let s=el('section','','section');s.id=id;s.append(el('h2',title));blocks(s,content);parent.append(s);return s}function blocks(parent,content){let val=Array.isArray(content)?content:[content];let i=0;for(let item of val){let txt=typeof item==='string'?item:JSON.stringify(item);txt.split(/\n\s*\n/).filter(Boolean).forEach(t=>{let p=el('p');p.dataset.content=`${parent.id}-${i++}`;paint(p,t);parent.append(p)})}}
 function paint(p,text){p.replaceChildren();let spans=[];for(const note of state.notes)for(const seg of note.segments||[])if(seg.contentId===p.dataset.content&&seg.version===1){let start=seg.start,end=seg.end;if(text.slice(start,end)!==seg.quote){let found=text.indexOf(seg.quote);if(seg.quote&&found>=0&&text.indexOf(seg.quote,found+1)<0){start=found;end=found+seg.quote.length;seg.start=start;seg.end=end;note.orphan=false}else{note.orphan=true;continue}}spans.push({start,end,color:note.color||'yellow'})}spans.sort((a,b)=>a.start-b.start||a.end-b.end);let cursor=0;for(const s of spans){let a=Math.max(cursor,s.start),b=Math.min(text.length,s.end);if(a>cursor)p.append(document.createTextNode(text.slice(cursor,a)));if(b>a){let m=el('mark',text.slice(a,b),`hl-${s.color}`);p.append(m);cursor=b}}if(cursor<text.length)p.append(document.createTextNode(text.slice(cursor)))}
 function restoreScroll(id){let x=state.progress['_scroll_'+id];if(x)requestAnimationFrame(()=>{document.getElementById(x.section)?.scrollIntoView();window.scrollBy(0,x.offset||0)})}window.addEventListener('scroll',()=>{let r=route();if(r[0]==='chapter'&&r[1]){let s=[...document.querySelectorAll('.section')].filter(x=>x.getBoundingClientRect().top<200).at(-1);state.progress['_scroll_'+r[1]]={section:s?.id,offset:s?window.scrollY-s.offsetTop:0};clearTimeout(window._scrollSave);window._scrollSave=setTimeout(save,400)}},{passive:true});
 function practice(id){const c=findChapter(id);if(!c)return empty('Practice chapter not found.');if(!chapterUnlocked(c))return chapter(id);app.replaceChildren(el('div','Practice','eyebrow'),el('h1',c.title),link('Back to chapter',pathChapter(c)));let filter=el('select');['All','A   /   Foundation','B   /   Application','C   /   Analysis'].forEach(x=>{let o=el('option',x);o.value=x;filter.append(o)});app.append(filter);let box=el('div');app.append(box);function list(){box.replaceChildren();c.practice.forEach((q,i)=>{if(filter.value!=='All'&&!q.group.includes(filter.value[0]))return;let idq=`${c.id}-practice-${i}`,card=el('section','','item');card.append(el('span',`${q.number} · ${q.group}`,'eyebrow'),el('p',q.question));let ta=el('textarea');ta.placeholder='Work through your answer';ta.value=state.practice[idq]?.text||'';ta.addEventListener('input',()=>{state.practice[idq]={...(state.practice[idq]||{}),text:ta.value};save()});let scratch=el('details');scratch.append(el('summary','Scratch space'));let st=el('textarea');st.placeholder='Private working';st.value=state.practice[idq]?.scratch||'';st.oninput=()=>{state.practice[idq]={...(state.practice[idq]||{}),scratch:st.value};save()};scratch.append(st);let row=el('div','','actions'),check=el('button','Check'),show=el('button','Show solution'),rev=el('button','Mark for revision'),answer=el('p');check.onclick=()=>{const kind=objectiveAnswer(q.answer,q.question),ok=kind?correctObjective(ta.value,q.answer,kind):null;state.practice[idq]={...state.practice[idq],checked:true,correct:ok};answer.textContent=kind?(ok?'Correct by '+kind+' check.':'Not an exact match. Review the supplied solution.'):'Self-check: compare your reasoning with the reference answer; no automatic semantic mark is made.';answer.className=ok===true?'pass':ok===false?'fail':'muted';save()};show.onclick=()=>{state.practice[idq]??={};let ref=el('details');ref.open=true;ref.append(el('summary','Reference answer'),el('p',q.answer));card.append(ref);if(!objectiveAnswer(q.answer,q.question))for(const decision of ['Correct','Incorrect'])ref.append(button(decision,()=>{state.practice[idq].selfMark=decision;answer.textContent='Self-check · '+decision;save()}))};rev.onclick=()=>{state.practice[idq]={...state.practice[idq],revision:!state.practice[idq]?.revision};rev.textContent=state.practice[idq].revision?'Marked for revision':'Mark for revision';save()};row.append(check,show,rev,button('Try again',()=>{state.practice[idq]={...state.practice[idq],text:''};save();list()}));card.append(ta,scratch,row,answer);box.append(card)})}filter.onchange=list;list()}
 function assessment(id){
  const g=allGates.find(x=>x.id===id);if(!g)return empty('Assessment not found.');
- if(!unlocked(g)&&!passed(id)){const p=blockFor(g);app.replaceChildren(el('h1','Assessment locked'),el('p',`Pass the required ${p?.type||'assessment'} first.`));if(p)app.append(link('Open prerequisite',`assessment/${p.id}`));return}
+
  const prior=(state.attempts[id]||[]).findLast(a=>a.passed);if(prior){app.replaceChildren(el('div','Passed','eyebrow'),el('h1',`${g.type} complete`),el('p',`${prior.correct}/${prior.count} points · required ${prior.required}`));if(prior.subscores)for(const [book,score] of Object.entries(prior.subscores))app.append(el('p',`${bookMap[book]?.title||book}: ${score.correct}/${score.count}`));app.append(link('Return home','home'));return}
  const draft=state.drafts[id]||{answers:{},marks:{},submitted:false};app.replaceChildren(el('div',g.type.toUpperCase(),'eyebrow'),el('h1',g.book?`${bookMap[g.book]?.title} · ${g.type}`:'Cumulative assessment'));
  const panel=el('details','','panel ref');panel.append(el('summary','Permitted reference'));panel.append(el('p',course.instructions));if(g.type==='cumulative')for(const system of course.systems)panel.append(el('h3',system.title),el('p',[system.description,system.reference,system.proxy,system.objective].join(' · ')));panel.append(el('p','Use chapter definitions, case inputs and formulas, source code, and the system descriptions. Code output and solutions are hidden until submission.'));if(g.type==='cumulative')for(const system of course.systems)panel.append(el('h3',system.title),el('p',[system.description,system.reference,system.proxy,system.objective].join(' · ')));app.append(panel);
@@ -60,3 +178,32 @@ function search(){
 window.addEventListener('hashchange',render);
 document.querySelector('#theme').onclick=()=>{state.settings.theme=state.settings.theme==='dark'?'light':'dark';save();render()};
 render();
+
+function typeset(){
+ const symbols={'⇒':'\\Rightarrow ','α':'\\alpha ','β':'\\beta ','ᵀ':'^{\\mathsf T}','−':'-','Σ':'\\Sigma ','≈':'\\approx ','′':"'",'∇':'\\nabla ','√':'\\sqrt ','₊':'_{+}','η':'\\eta ','‖':'\\Vert ','²':'^2','₁':'_1','₂':'_2','₃':'_3','₀':'_0','≤':'\\le ','ε':'\\epsilon ','→':'\\to ','ᴴ':'^H','×':'\\times ','ŷ':'\\hat y ','ẑ':'\\hat z ','ᵢ₊₁':'_{i+1}','ᵢ':'_i','⁺':'^+','ρ':'\\rho ','γ':'\\gamma ','λ':'\\lambda ','ᵏ':'^k','…':'\\ldots '}
+ const latex=text=>text.replace(/\s{3,}/g,'\\qquad ').replace(/ᵢ₊₁|[⇒αβᵀ−Σ≈′∇√₊η‖²₁₂₃₀≤ε→ᴴ×ŷẑᵢ⁺ργλᵏ…]/gu,x=>symbols[x]).replaceAll('**2','^2').replaceAll('*','\\cdot ').replaceAll(' given ',' \\mid ').replaceAll(' and ',' \\cap ')
+ const equation=app.querySelector('[id$="-equation"] p')
+ if(equation){
+ const original=equation.textContent
+ const tex=equations[route()[1]]||latex(original)
+ equation.className='formula'
+ equation.setAttribute('aria-label',original)
+ katex.render(tex,equation,{displayMode:true,throwOnError:false,strict:'ignore'})
+ }
+ for(const p of app.querySelectorAll('article p:not(.formula),.item p,.ref p,.cols div')){
+ const walker=document.createTreeWalker(p,NodeFilter.SHOW_TEXT),nodes=[]
+ while(walker.nextNode())nodes.push(walker.currentNode)
+ for(const node of nodes){
+ if(node.parentElement.closest('pre,code,button,textarea,a,.katex'))continue
+ const fragment=document.createDocumentFragment();let cursor=0
+ for(const match of node.data.matchAll(/(?<![\p{L}\d_])[a-zA-Zα-ωΑ-Ω][ᵀ²′₊₀-₉ᵢ]*(?![\p{L}\d_])/gu)){
+ const token=match[0],at=match.index
+ if(/^[aAI]$/.test(token)&&!/[=+−×(),]/.test(node.data.slice(Math.max(0,at-1),at+2))&&!/action $|command $/i.test(node.data.slice(0,at)))continue
+ const v=el('var');v.title=token
+ katex.render(latex(token),v,{output:'html',throwOnError:false})
+ fragment.append(node.data.slice(cursor,at),v);cursor=at+token.length
+ }
+ if(cursor){fragment.append(node.data.slice(cursor));node.replaceWith(fragment)}
+ }
+ }
+}

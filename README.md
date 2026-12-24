@@ -15,3 +15,4 @@ Progress, notes, practice and attempts are local to this browser and origin. Use
 ## Publishing
 
 GitHub Pages serves the root of gh-pages. Rebuild with `node build.mjs` and publish the contents of dist to that branch after each change to main.
+All chapters are open. Assessment results track progress. Run node index-tests.cjs with Playwright installed to verify the 64 chapter destinations, readings and KaTeX equations. The first mathematics chapter includes MIT Mathematics for Computer Science as a supplementary source.
